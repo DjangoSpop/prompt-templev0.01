@@ -18,12 +18,21 @@ import {
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.prompt-temple.com';
 export const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://prompt-temple.com').replace(/\/$/, '');
 
+/**
+ * Server-only key that exempts the site's own fetches (static builds, ISR) from the API's
+ * anonymous throttle. Never a NEXT_PUBLIC_ variable; with none set, requests are plain anonymous.
+ */
+export function serverApiHeaders(): Record<string, string> {
+  const key = process.env.FEED_BUILD_KEY;
+  return key ? { Accept: 'application/json', 'X-Build-Key': key } : { Accept: 'application/json' };
+}
+
 export type ServerResult<T> = { ok: true; data: T; status: number } | { ok: false; data?: undefined; status: number };
 
 async function get<T>(path: string, schema: z.ZodType<T, z.ZodTypeDef, unknown>, revalidate: number): Promise<ServerResult<T>> {
   try {
     const res = await fetch(`${API_BASE}/api/v2/feed/${path}`, {
-      headers: { Accept: 'application/json' },
+      headers: serverApiHeaders(),
       next: { revalidate },
     });
     if (!res.ok) return { ok: false, status: res.status };

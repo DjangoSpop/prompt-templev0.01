@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { academyModuleIds, academyModuleUrl } from '@/lib/seo/academy';
+import { serverApiHeaders } from '@/lib/feed/server';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://prompt-temple.com';
@@ -109,44 +110,74 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
 /**
  * Prompt pages (`/prompts/<category>/<sub>/<title>-<id8>`) are the canonical, server-rendered
- * template pages. Until the backend exposes an indexable list, the sitemap carries the curated
- * SOTA collection only: every item is licensed for redistribution and editor-picked.
- * `/templates/<uuid>` is not listed: it redirects to the prompt page.
+ * template pages. The list is the backend's indexable set (`score_templates`: licensed, best of
+ * each near-duplicate cluster, above the quality bar). If that endpoint is not deployed yet or
+ * returns nothing, the curated SOTA collection stands in. `/templates/<uuid>` is never listed:
+ * it redirects to the prompt page.
  */
-const PROMPT_SITEMAP_COLLECTION = 'sota';
-const PROMPT_SITEMAP_MAX_PAGES = 10; // 50 per page
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.prompt-temple.com';
+const SITEMAP_MAX_PAGES = 10;
+const FALLBACK_COLLECTION = 'sota';
+
+type SlugRow = { slug?: string; updated_at?: string | null };
+
+const encodeSlug = (slug: string) => slug.split('/').map(encodeURIComponent).join('/');
+
+async function getJson<T>(path: string): Promise<T | null> {
+  const res = await fetch(`${API_BASE}/api/v2/feed/${path}`, {
+    headers: serverApiHeaders(),
+    next: { revalidate: 86400 },
+  });
+  return res.ok ? ((await res.json()) as T) : null;
+}
+
+async function indexableRows(): Promise<SlugRow[]> {
+  const rows: SlugRow[] = [];
+  for (let page = 1; page <= SITEMAP_MAX_PAGES; page++) {
+    const data = await getJson<{ pages?: number; prompts?: SlugRow[] }>(`seo/sitemap/?page=${page}`);
+    if (!data?.prompts?.length) break;
+    rows.push(...data.prompts);
+    if (page >= (data.pages ?? 1)) break;
+  }
+  return rows;
+}
+
+async function collectionRows(): Promise<SlugRow[]> {
+  const rows: SlugRow[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < SITEMAP_MAX_PAGES; page++) {
+    const qs = new URLSearchParams({ limit: '50' });
+    if (cursor) qs.set('cursor', cursor);
+    const data: { results?: SlugRow[]; next_cursor?: string | null } | null = await getJson(
+      `collections/${FALLBACK_COLLECTION}/?${qs}`
+    );
+    if (!data?.results?.length) break;
+    rows.push(...data.results);
+    cursor = data.next_cursor ?? null;
+    if (!cursor) break;
+  }
+  return rows;
+}
 
 async function promptPages(baseUrl: string): Promise<MetadataRoute.Sitemap> {
-  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.prompt-temple.com';
-  const out: MetadataRoute.Sitemap = [];
-  const seen = new Set<string>();
-  let cursor: string | null = null;
+  let rows: SlugRow[] = [];
   try {
-    for (let page = 0; page < PROMPT_SITEMAP_MAX_PAGES; page++) {
-      const qs = new URLSearchParams({ limit: '50' });
-      if (cursor) qs.set('cursor', cursor);
-      const res = await fetch(`${apiBase}/api/v2/feed/collections/${PROMPT_SITEMAP_COLLECTION}/?${qs}`, {
-        headers: { Accept: 'application/json' },
-        next: { revalidate: 86400 },
-      });
-      if (!res.ok) break;
-      const data: { results?: Array<{ slug?: string; updated_at?: string | null }>; next_cursor?: string | null } =
-        await res.json();
-      for (const item of data.results ?? []) {
-        if (!item.slug || seen.has(item.slug)) continue;
-        seen.add(item.slug);
-        out.push({
-          url: `${baseUrl}/prompts/${item.slug.split('/').map(encodeURIComponent).join('/')}`,
-          lastModified: item.updated_at ? new Date(item.updated_at) : undefined,
-          changeFrequency: 'weekly',
-          priority: 0.7,
-        });
-      }
-      cursor = data.next_cursor ?? null;
-      if (!cursor) break;
-    }
+    rows = await indexableRows();
+    if (!rows.length) rows = await collectionRows();
   } catch (error) {
     console.warn('Failed to fetch prompt pages for sitemap:', error);
+  }
+  const seen = new Set<string>();
+  const out: MetadataRoute.Sitemap = [];
+  for (const row of rows) {
+    if (!row.slug || seen.has(row.slug)) continue;
+    seen.add(row.slug);
+    out.push({
+      url: `${baseUrl}/prompts/${encodeSlug(row.slug)}`,
+      lastModified: row.updated_at ? new Date(row.updated_at) : undefined,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    });
   }
   return out;
 }
