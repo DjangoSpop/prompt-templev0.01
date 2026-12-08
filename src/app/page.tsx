@@ -38,19 +38,20 @@ import { TempleNavbarEnhanced } from '@/components/TempleNavbarEnhanced';
 import { TryMeButton } from '@/components/try-me/TryMeButton';
 import DownloadHero from '@/components/DownloadHero';
 
-// Lazy-load below-fold sections
-const TrustStrip = dynamic(() => import('@/components/landing/v3/TrustStrip'), { ssr: false });
-const HowItWorksSection = dynamic(() => import('@/components/landing/v3/HowItWorksSection'), { ssr: false });
-const FeatureCardsSection = dynamic(() => import('@/components/landing/v3/FeatureCardsSection'), { ssr: false });
-const LibraryShowcaseSection = dynamic(() => import('@/components/landing/v3/LibraryShowcaseSection'), { ssr: false });
-const UseCasesSection = dynamic(() => import('@/components/landing/v3/UseCasesSection'), { ssr: false });
-const SocialProofSectionV3 = dynamic(() => import('@/components/landing/v3/SocialProofSection'), { ssr: false });
-const FinalCTASection = dynamic(() => import('@/components/landing/v3/FinalCTASection'), { ssr: false });
-const FaqSectionV3 = dynamic(() => import('@/components/landing/v3/FaqSection'), { ssr: false });
-const FooterSectionV3 = dynamic(() => import('@/components/landing/v3/FooterSection'), { ssr: false });
+// Code-split sections. They are server-rendered (no `ssr: false`) so the landing page's text is in
+// the HTML that search engines and link previews fetch; only the sticky bar stays client-only.
+const TrustStrip = dynamic(() => import('@/components/landing/v3/TrustStrip'));
+const HowItWorksSection = dynamic(() => import('@/components/landing/v3/HowItWorksSection'));
+const FeatureCardsSection = dynamic(() => import('@/components/landing/v3/FeatureCardsSection'));
+const LibraryShowcaseSection = dynamic(() => import('@/components/landing/v3/LibraryShowcaseSection'));
+const UseCasesSection = dynamic(() => import('@/components/landing/v3/UseCasesSection'));
+const SocialProofSectionV3 = dynamic(() => import('@/components/landing/v3/SocialProofSection'));
+const FinalCTASection = dynamic(() => import('@/components/landing/v3/FinalCTASection'));
+const FaqSectionV3 = dynamic(() => import('@/components/landing/v3/FaqSection'));
+const FooterSectionV3 = dynamic(() => import('@/components/landing/v3/FooterSection'));
 const MobileStickyBar = dynamic(() => import('@/components/landing/v2/MobileStickyBar'), { ssr: false });
-const BroadcasterShowcase = dynamic(() => import('@/components/landing/v3/BroadcasterShowcase'), { ssr: false });
-const LandingNavbar = dynamic(() => import('@/components/landing/v3/LandingNavbar'), { ssr: false });
+const BroadcasterShowcase = dynamic(() => import('@/components/landing/v3/BroadcasterShowcase'));
+const LandingNavbar = dynamic(() => import('@/components/landing/v3/LandingNavbar'));
 
 // Onboarding slider (authenticated dashboard only)
 const OnboardingSlider = dynamic(() => import('@/components/onboarding/OnboardingSlider'), { ssr: false });
@@ -69,7 +70,9 @@ export default function DashboardPage() {
     trackPageView('dashboard');
   }, [trackPageView]);
 
-  if (isLoading || dashboardLoading) {
+  // Signed-out visitors (and the server, which never has a session) get the landing page at once.
+  // The spinner is only for a signed-in user whose dashboard is still loading.
+  if (isAuthenticated && (isLoading || dashboardLoading)) {
     return (
       <div className="flex items-center justify-center min-h-screen temple-background">
         <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>

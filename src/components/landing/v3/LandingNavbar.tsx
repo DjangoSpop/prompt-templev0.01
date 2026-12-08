@@ -216,12 +216,13 @@ export function LandingNavbar() {
                 />
               </div>
               <div className="hidden sm:block leading-none">
-                <h1
-                  className="bg-gradient-to-r from-amber-700 via-yellow-600 to-amber-700 bg-clip-text text-[16px] font-bold tracking-tight text-transparent dark:from-amber-400 dark:via-yellow-400 dark:to-amber-400"
+                {/* A span, not an h1: the page's one h1 is the hero headline. */}
+                <span
+                  className="block bg-gradient-to-r from-amber-700 via-yellow-600 to-amber-700 bg-clip-text text-[16px] font-bold tracking-tight text-transparent dark:from-amber-400 dark:via-yellow-400 dark:to-amber-400"
                   style={{ fontFamily: "'Playfair Display', serif" }}
                 >
                   Prompt Temple
-                </h1>
+                </span>
                 <p className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.2em] text-stone-400 dark:text-stone-500">
                   AI Prompt Platform
                 </p>
