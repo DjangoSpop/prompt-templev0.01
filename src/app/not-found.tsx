@@ -1,23 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HUBS, hubPath } from '@/lib/seo/hubs';
 
 export const metadata: Metadata = {
   title: 'Page not found',
   robots: { index: false, follow: true },
 };
-
-// The feed's public categories. Links go to the filtered feed until the category hub pages exist.
-const CATEGORIES: Array<{ slug: string; name: string }> = [
-  { slug: 'coding-development', name: 'Coding & Development' },
-  { slug: 'writing-content', name: 'Writing & Content' },
-  { slug: 'marketing-sales', name: 'Marketing & Sales' },
-  { slug: 'education-learning', name: 'Education & Learning' },
-  { slug: 'business-strategy', name: 'Business & Strategy' },
-  { slug: 'ai-system-prompts', name: 'AI System Prompts' },
-  { slug: 'data-analytics', name: 'Data & Analytics' },
-  { slug: 'research-analysis', name: 'Research & Analysis' },
-  { slug: 'image-generation-art', name: 'Image Generation & Art' },
-];
 
 export default function NotFound() {
   return (
@@ -49,10 +37,10 @@ export default function NotFound() {
         <nav aria-label="Prompt categories" className="mt-8">
           <h2 className="text-sm font-semibold text-muted-foreground">Browse by category</h2>
           <ul className="mt-3 flex flex-wrap justify-center gap-2">
-            {CATEGORIES.map((c) => (
+            {HUBS.map((c) => (
               <li key={c.slug}>
                 <Link
-                  href={`/feed?category=${c.slug}`}
+                  href={hubPath(c.slug)}
                   className="inline-block rounded-full border border-border px-3 py-1 text-sm hover:bg-accent"
                 >
                   {c.name}

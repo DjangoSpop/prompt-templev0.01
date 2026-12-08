@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { COPY_V3 } from '@/lib/landing/copy-v3';
+import { HUBS, hubPath } from '@/lib/seo/hubs';
 import Eyehorus from '@/components/pharaonic/Eyehorus';
 
 const { footer } = COPY_V3;
@@ -92,6 +93,22 @@ export function FooterSection() {
             </ul>
           </div>
         </div>
+
+        {/* Prompt categories: every hub is one click from the home page */}
+        <nav aria-label="Prompt categories" className="mb-8 border-t border-stone-800 pt-6">
+          <h4 className="mb-3 text-sm font-semibold uppercase tracking-wider text-white">
+            <Link href="/prompts" className="hover:underline">Prompts by category</Link>
+          </h4>
+          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+            {HUBS.map((hub) => (
+              <li key={hub.slug}>
+                <Link href={hubPath(hub.slug)} className="text-sm text-stone-400 transition-colors hover:text-white">
+                  {hub.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {/* Bottom */}
         <div className="border-t border-stone-800 pt-6 text-center text-sm text-stone-500">

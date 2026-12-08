@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { academyModuleIds, academyModuleUrl } from '@/lib/seo/academy';
 import { serverApiHeaders } from '@/lib/feed/server';
+import { HUBS, hubUrl } from '@/lib/seo/hubs';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://prompt-temple.com';
@@ -105,7 +106,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  return [...staticPages, ...academyPages, ...(await promptPages(baseUrl))];
+  const hubPages: MetadataRoute.Sitemap = [
+    { url: `${baseUrl}/prompts`, changeFrequency: 'weekly' as const, priority: 0.9 },
+    ...HUBS.map((hub) => ({ url: hubUrl(hub.slug), changeFrequency: 'weekly' as const, priority: 0.8 })),
+  ];
+
+  return [...staticPages, ...hubPages, ...academyPages, ...(await promptPages(baseUrl))];
 }
 
 /**

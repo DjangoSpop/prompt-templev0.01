@@ -213,6 +213,8 @@ export const feedItemSchema = z
     title: z.string().min(1),
     category: z.string().catch('general').default('general'),
     subcategory: nullableString,
+    /** Sprint 12: false = served with noindex. Absent on older API responses. */
+    is_indexable: z.boolean().optional().catch(undefined),
     form: formSchema.default('long_form'),
     length_bucket: z.string().catch('m').default('m'),
     word_count: nonNegInt.default(0),

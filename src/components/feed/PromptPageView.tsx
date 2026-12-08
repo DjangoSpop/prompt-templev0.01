@@ -38,6 +38,7 @@ import { ForkDialog } from './ForkDialog';
 import { PromptActions } from './PromptActions';
 import { PromptCard, StructureStrip } from './PromptCard';
 import { SignUpCta, type CtaIntent } from './SignUpCta';
+import { getHub, hubPath } from '@/lib/seo/hubs';
 
 export const PROMPT_VIEWS = ['outline', 'full', 'variables', 'steps'] as const;
 export type PromptView = (typeof PROMPT_VIEWS)[number];
@@ -295,9 +296,12 @@ export function PromptPageView({ slug, initial }: PromptPageViewProps) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
       <nav className="mb-3 flex flex-wrap items-center gap-1 text-sm text-muted-foreground" aria-label="Breadcrumb">
-        <Link href="/feed" className="hover:text-foreground">Feed</Link>
+        <Link href="/prompts" className="hover:text-foreground">Prompts</Link>
         <span aria-hidden>/</span>
-        <Link href={`/feed?category=${encodeURIComponent(categorySlug(prompt))}`} className="hover:text-foreground">
+        <Link
+          href={getHub(categorySlug(prompt)) ? hubPath(categorySlug(prompt)) : `/feed?category=${encodeURIComponent(categorySlug(prompt))}`}
+          className="hover:text-foreground"
+        >
           {prompt.category}
         </Link>
       </nav>
