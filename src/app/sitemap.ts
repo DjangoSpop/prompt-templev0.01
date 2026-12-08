@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { academyModuleIds, academyModuleUrl } from '@/lib/seo/academy';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = 'https://prompt-temple.com';
@@ -97,25 +98,55 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  let templatePages: MetadataRoute.Sitemap = [];
+  const academyPages: MetadataRoute.Sitemap = academyModuleIds().map((id) => ({
+    url: academyModuleUrl(id),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  }));
+
+  return [...staticPages, ...academyPages, ...(await promptPages(baseUrl))];
+}
+
+/**
+ * Prompt pages (`/prompts/<category>/<sub>/<title>-<id8>`) are the canonical, server-rendered
+ * template pages. Until the backend exposes an indexable list, the sitemap carries the curated
+ * SOTA collection only: every item is licensed for redistribution and editor-picked.
+ * `/templates/<uuid>` is not listed: it redirects to the prompt page.
+ */
+const PROMPT_SITEMAP_COLLECTION = 'sota';
+const PROMPT_SITEMAP_MAX_PAGES = 10; // 50 per page
+
+async function promptPages(baseUrl: string): Promise<MetadataRoute.Sitemap> {
+  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.prompt-temple.com';
+  const out: MetadataRoute.Sitemap = [];
+  const seen = new Set<string>();
+  let cursor: string | null = null;
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000';
-    const res = await fetch(`${apiBase}/api/v2/templates/?page_size=500`, {
-      next: { revalidate: 86400 },
-    });
-    if (res.ok) {
-      const data = await res.json();
-      const templates = data.results || data || [];
-      templatePages = templates.map((t: { id: string | number; updated_at?: string }) => ({
-        url: `${baseUrl}/templates/${t.id}`,
-        lastModified: t.updated_at ? new Date(t.updated_at) : new Date(),
-        changeFrequency: 'weekly' as const,
-        priority: 0.6,
-      }));
+    for (let page = 0; page < PROMPT_SITEMAP_MAX_PAGES; page++) {
+      const qs = new URLSearchParams({ limit: '50' });
+      if (cursor) qs.set('cursor', cursor);
+      const res = await fetch(`${apiBase}/api/v2/feed/collections/${PROMPT_SITEMAP_COLLECTION}/?${qs}`, {
+        headers: { Accept: 'application/json' },
+        next: { revalidate: 86400 },
+      });
+      if (!res.ok) break;
+      const data: { results?: Array<{ slug?: string; updated_at?: string | null }>; next_cursor?: string | null } =
+        await res.json();
+      for (const item of data.results ?? []) {
+        if (!item.slug || seen.has(item.slug)) continue;
+        seen.add(item.slug);
+        out.push({
+          url: `${baseUrl}/prompts/${item.slug.split('/').map(encodeURIComponent).join('/')}`,
+          lastModified: item.updated_at ? new Date(item.updated_at) : undefined,
+          changeFrequency: 'weekly',
+          priority: 0.7,
+        });
+      }
+      cursor = data.next_cursor ?? null;
+      if (!cursor) break;
     }
   } catch (error) {
-    console.warn('Failed to fetch templates for sitemap:', error);
+    console.warn('Failed to fetch prompt pages for sitemap:', error);
   }
-
-  return [...staticPages, ...templatePages];
+  return out;
 }

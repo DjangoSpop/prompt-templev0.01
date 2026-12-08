@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
+import { permanentRedirect } from 'next/navigation';
 import TemplateDetailView from '@/components/TemplateDetailView';
+import { fetchPromptForPage } from '@/lib/feed/server';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.prompt-temple.com';
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SITE_URL = (process.env.NEXT_PUBLIC_APP_URL || 'https://prompt-temple.com').replace(/\/$/, '');
 
 export async function generateMetadata(
@@ -24,6 +27,10 @@ export async function generateMetadata(
     return {
       title: `${title} — Prompt Temple`,
       description,
+      // Public library templates redirect to /prompts/<slug> (below). What still renders here is a
+      // private or held template: its own canonical, kept out of the index.
+      alternates: { canonical: `${SITE_URL}/templates/${id}` },
+      robots: { index: false, follow: true },
       openGraph: {
         title,
         description,
@@ -43,6 +50,8 @@ export async function generateMetadata(
     return {
       title: 'Prompt Template — PromptTemple',
       description: 'Explore and use this prompt template on PromptTemple.',
+      alternates: { canonical: `${SITE_URL}/templates/${id}` },
+      robots: { index: false, follow: true },
       openGraph: {
         title: 'Prompt Template — PromptTemple',
         description: 'Explore and use this prompt template on PromptTemple.',
@@ -63,6 +72,15 @@ export default async function TemplateDetailPage(
 ) {
   const { id } = await params;
   if (!id || id === 'undefined') return null;
+
+  // The prompt page is the canonical URL for every public library template; the feed API
+  // resolves a template UUID to its slug. Next sends a 308 (permanent, same as 301 for search).
+  if (UUID_RE.test(id)) {
+    const prompt = await fetchPromptForPage(id);
+    if (prompt.ok && prompt.data.slug) {
+      permanentRedirect(`/prompts/${prompt.data.slug.split('/').map(encodeURIComponent).join('/')}`);
+    }
+  }
 
   const breadcrumbSchema = {
     '@context': 'https://schema.org',
