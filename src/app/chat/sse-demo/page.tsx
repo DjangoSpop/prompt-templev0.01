@@ -23,7 +23,6 @@ export default function SSEChatDemo() {
             config={{
               enableOptimization: true,
               enableAnalytics: true,
-              model: 'deepseek-chat',
               temperature: 0.7,
               maxTokens: 4096
             }}

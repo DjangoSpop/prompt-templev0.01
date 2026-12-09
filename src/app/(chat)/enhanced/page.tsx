@@ -95,7 +95,6 @@ export default function EnhancedChatPage() {
           messages: [
             { role: 'user', content: prompt }
           ],
-          model: 'deepseek-chat', // Configure as needed
           stream: true,
         });
       } else {

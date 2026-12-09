@@ -39,7 +39,6 @@ interface ChatSettings {
   autoOptimize: boolean;
   showTypingIndicator: boolean;
   enableSuggestions: boolean;
-  preferredModel: string;
   maxTokens: number;
 }
 
@@ -274,7 +273,6 @@ export const SSEChatInterface: React.FC<SSEChatInterfaceProps> = ({
     autoOptimize: false,
     showTypingIndicator: true,
     enableSuggestions: true,
-    preferredModel: 'deepseek-chat', // Updated to use DeepSeek as primary model
     maxTokens: 4096,
   });
 
@@ -405,9 +403,7 @@ export const SSEChatInterface: React.FC<SSEChatInterfaceProps> = ({
       content: '',
       timestamp: new Date(),
       status: 'processing',
-      metadata: {
-        model: settings.preferredModel,
-      }
+      metadata: {}
     };
     setCurrentStreamingMessage(assistantMessage);
 
@@ -592,7 +588,6 @@ export const SSEChatInterface: React.FC<SSEChatInterfaceProps> = ({
             <span>
               {isStreaming ? 'AI is typing...' : `${messages.length} message${messages.length !== 1 ? 's' : ''}`}
             </span>
-            <span>Model: {settings.preferredModel}</span>
           </div>
         </CardContent>
       </Card>

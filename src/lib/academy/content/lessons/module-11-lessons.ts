@@ -998,7 +998,7 @@ Option B: DeepSeek
 Model Node:     OpenAI Chat Model (compatible API)
 Base URL:       https://api.deepseek.com/v1
 API Key:        ds-... (from platform.deepseek.com)
-Model:          deepseek-chat
+Model:          deepseek-flash
 Temperature:    0.7
 
 Option C: Self-hosted (Ollama)

@@ -90,7 +90,7 @@ export const AVAILABLE_PROVIDERS = [
   {
     id: 'deepseek',
     name: 'DeepSeek',
-    model: 'deepseek-chat',
+    model: 'deepseek-flash',
     description: 'Fast and efficient',
     icon: '🔮',
     color: '#FF6B35',

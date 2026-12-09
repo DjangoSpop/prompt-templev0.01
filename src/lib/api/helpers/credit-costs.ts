@@ -102,7 +102,8 @@ export async function withCreditDeduction<T>(
     // - 402: Insufficient credits (backend rejected)
     // - 429: Rate limited (should retry later)
     // - AbortError: User cancelled
-    if ([402, 429].includes(error?.status) || error?.name === 'AbortError') {
+    // - OptimizerStoppedError: daily limit reached or AI unavailable (nothing was charged)
+    if ([402, 429].includes(error?.status) || error?.name === 'AbortError' || error?.stopped) {
       creditsStore.refundOptimistic(cost);
     }
     

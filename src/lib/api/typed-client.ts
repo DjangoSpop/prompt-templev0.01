@@ -4,6 +4,7 @@
  */
 
 import { components, operations } from '@/lib/types/api';
+import { throwIfOptimizerStopped } from './optimizer-stopped';
 import { useAuthStore } from '@/store/user';
 import { useCreditsStore } from '@/store/credits';
 import type {
@@ -483,10 +484,12 @@ class ApiClient {
     context?: Record<string, unknown>;
     budget?: { tokens_in?: number; tokens_out?: number; max_credits?: number };
   }): Promise<AgentOptimizeResult> {
-    return this.request<AgentOptimizeResult>('/api/v2/ai/agent/optimize/', {
+    const result = await this.request<AgentOptimizeResult>('/api/v2/ai/agent/optimize/', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    throwIfOptimizerStopped(result);   // HTTP 200 with status capped | degraded
+    return result;
   }
 
   async getAgentStats(): Promise<any> {

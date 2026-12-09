@@ -38,7 +38,6 @@ export interface SSEChatConfig {
   enableAnalytics?: boolean;
   maxRetries?: number;
   retryDelay?: number;
-  model?: string;
   temperature?: number;
   maxTokens?: number;
 }
@@ -72,7 +71,6 @@ export class SSEChatService extends EventEmitter {
       enableAnalytics: config.enableAnalytics ?? true,
       maxRetries: config.maxRetries ?? 5,
       retryDelay: config.retryDelay ?? 3000,
-      model: config.model || 'deepseek-chat', // Updated to use DeepSeek as default
       temperature: config.temperature ?? 0.7,
       maxTokens: config.maxTokens ?? 4096,
     };
@@ -283,9 +281,7 @@ export class SSEChatService extends EventEmitter {
       content: '',
       timestamp: new Date(),
       status: 'processing',
-      metadata: {
-        model: this.config.model,
-      }
+      metadata: {}
     };
 
     try {
@@ -328,7 +324,6 @@ export class SSEChatService extends EventEmitter {
       // Prepare request payload
       const payload = {
         messages,
-        model: this.config.model,
         stream: true,
         temperature: this.config.temperature,
         max_tokens: this.config.maxTokens,
@@ -759,7 +754,7 @@ export class SSEChatService extends EventEmitter {
             ...this.currentStreamingMessage.metadata,
             processingTime: Date.now() - startTime,
             tokens: data.usage?.total_tokens || content.split(' ').length,
-            model: data.model || this.config.model,
+            model: data.model,
           };
 
           // Handle credit consumption

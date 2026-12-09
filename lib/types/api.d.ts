@@ -1314,7 +1314,7 @@ export interface paths {
          *     Expected payload:
          *     {
          *         "messages": [{"role": "user", "content": "Hello"}],
-         *         "model": "deepseek-chat",
+         *         "model": "deepseek-flash",
          *         "stream": true,
          *         "temperature": 0.7,
          *         "max_tokens": 2048,
@@ -1341,7 +1341,7 @@ export interface paths {
          *     Expected payload:
          *     {
          *         "messages": [{"role": "user", "content": "Hello"}],
-         *         "model": "deepseek-chat",
+         *         "model": "deepseek-flash",
          *         "stream": true,
          *         "temperature": 0.7,
          *         "max_tokens": 2048

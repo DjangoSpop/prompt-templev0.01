@@ -29,7 +29,6 @@ import {
   useRAGAnswer,
   useGenerateWithAI,
   useAISuggestions,
-  useAIModels,
   useOptimizeWithAgent,
 } from '@/hooks/api/useAI';
 import { useEntitlements } from '@/hooks/api/useBilling';
@@ -72,7 +71,7 @@ const SERVICES: ServiceConfig[] = [
   {
     id: 'chat',
     label: 'Chat',
-    description: 'Live streaming conversation with the AI model of your choice',
+    description: 'Live streaming conversation with the AI',
     icon: MessageSquare,
     creditEstimate: '~2–4',
     creditKey: 'ai_generation',
@@ -129,7 +128,6 @@ const MODEL_ROLE_MAP: Record<ServiceMode, 'user' | 'system'> = {
 // ─── Settings Panel ───────────────────────────────────────────────────────────
 
 interface ModelSettings {
-  model: string;
   temperature: number;
   maxTokens: number;
   systemPrompt: string;
@@ -138,40 +136,15 @@ interface ModelSettings {
 function SettingsPanel({
   settings,
   onChange,
-  models,
   mode,
 }: {
   settings: ModelSettings;
   onChange: (s: Partial<ModelSettings>) => void;
-  models: string[];
   mode: ServiceMode;
 }) {
   return (
     <div className="space-y-3 p-4 bg-bg-secondary rounded-xl border border-border">
-      <p className="text-xs font-semibold text-text-muted uppercase tracking-wide">Model Settings</p>
-
-      {/* Model selector */}
-      <div>
-        <label className="block text-xs text-text-muted mb-1">Model</label>
-        <select
-          aria-label="AI model"
-          value={settings.model}
-          onChange={(e) => onChange({ model: e.target.value })}
-          className="w-full bg-bg-primary border border-border rounded-lg px-3 py-2 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-brand"
-        >
-          {models.length > 0
-            ? models.map((m) => (
-                <option key={m} value={m}>
-                  {m}
-                </option>
-              ))
-            : [
-                <option key="deepseek-chat" value="deepseek-chat">deepseek-chat</option>,
-                <option key="gpt-4o" value="gpt-4o">gpt-4o</option>,
-                <option key="claude-3-5-sonnet" value="claude-3-5-sonnet">claude-3-5-sonnet</option>,
-              ]}
-        </select>
-      </div>
+      <p className="text-xs font-semibold text-text-muted uppercase tracking-wide">Settings</p>
 
       {/* Temperature */}
       <div>
@@ -265,7 +238,6 @@ function PlaygroundInner() {
   const promptVariables = useMemo(() => extractVariables(prompt), [prompt]);
   const hasVariables = Object.keys(promptVariables).length > 0;
   const [settings, setSettings] = useState<ModelSettings>({
-    model: 'deepseek-chat',
     temperature: 0.7,
     maxTokens: 1024,
     systemPrompt: '',
@@ -308,14 +280,6 @@ function PlaygroundInner() {
   const suggestionsMutation = useAISuggestions();
   const agentMutation = useOptimizeWithAgent();
 
-  // Models
-  const { data: modelsData } = useAIModels();
-  const modelList: string[] = React.useMemo(() => {
-    if (!modelsData) return [];
-    if (Array.isArray(modelsData)) return (modelsData as any[]).map((m: any) => m.id ?? m.name ?? String(m));
-    if ((modelsData as any).models) return (modelsData as any).models.map((m: any) => m.id ?? m.name ?? String(m));
-    return [];
-  }, [modelsData]);
 
   // ─── Derived streaming/running state ───────────────────────────────────────
 
@@ -351,7 +315,6 @@ function PlaygroundInner() {
       if (mode === 'optimize') {
         await runOptimize({
           original: prompt,
-          model: settings.model,
           temperature: settings.temperature,
           max_tokens: settings.maxTokens,
         });
@@ -362,7 +325,7 @@ function PlaygroundInner() {
               { role: 'user' as const, content: prompt },
             ]
           : [{ role: 'user' as const, content: prompt }];
-        await runChat({ messages, model: settings.model });
+        await runChat({ messages });
       } else if (mode === 'rag') {
         setIsRunning(true);
         setRagAnswer('');
@@ -391,7 +354,6 @@ function PlaygroundInner() {
         setGenerateOutput('');
         const result = await generateMutation.mutateAsync({
           prompt,
-          model: settings.model,
           temperature: settings.temperature,
           max_tokens: settings.maxTokens,
           system: settings.systemPrompt || undefined,
@@ -413,7 +375,7 @@ function PlaygroundInner() {
       } else if (mode === 'suggestions') {
         setIsRunning(true);
         setSuggestionsOutput([]);
-        const result = await suggestionsMutation.mutateAsync({ prompt, model: settings.model });
+        const result = await suggestionsMutation.mutateAsync({ prompt });
 
         // Normalise any item shape → string
         const toStr = (s: any): string => {
@@ -610,7 +572,7 @@ function PlaygroundInner() {
             className="flex items-center gap-2 text-xs text-text-muted hover:text-text-primary transition-colors self-start"
           >
             <Settings2 className="w-3.5 h-3.5" />
-            Model settings
+            Settings
             <ChevronDown className={cn('w-3 h-3 transition-transform', showSettings && 'rotate-180')} />
           </button>
 
@@ -626,7 +588,6 @@ function PlaygroundInner() {
                 <SettingsPanel
                   settings={settings}
                   onChange={(partial) => setSettings((s) => ({ ...s, ...partial }))}
-                  models={modelList}
                   mode={mode}
                 />
               </motion.div>

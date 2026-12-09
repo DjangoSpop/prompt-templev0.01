@@ -88,7 +88,6 @@ interface Template {
 }
 
 interface ModelConfig {
-  model: string;
   temperature: number;
   maxTokens: number;
   topP?: number;
@@ -165,7 +164,6 @@ const useOptimizationStore = create<OptimizationStore>()(
       searchQuery: '',
       selectedCategory: 'all',
       modelConfig: {
-        model: 'deepseek-chat',
         temperature: 0.7,
         maxTokens: 2048,
         topP: 0.9,
@@ -231,7 +229,6 @@ class ChatSSEClient {
   async sendMessage(
     messages: Array<{ role: string; content: string }>,
     options: {
-      model?: string;
       temperature?: number;
       max_tokens?: number;
       session_id?: string;
@@ -254,7 +251,6 @@ class ChatSSEClient {
     console.log('🔑 SSE using centralized auth token:', token ? { token: token.slice?.(0, 12) + '...' } : null);
     console.log('📋 Request payload:', {
       messages,
-      model: options.model || 'deepseek-chat',
       stream: true,
       temperature: options.temperature || 0.7,
       max_tokens: options.max_tokens || 2048,
@@ -268,7 +264,6 @@ class ChatSSEClient {
         headers,
         body: JSON.stringify({
           messages,
-          model: options.model || 'deepseek-chat',
           stream: true,
           temperature: options.temperature || 0.7,
           max_tokens: options.max_tokens || 2048,
@@ -288,7 +283,6 @@ class ChatSSEClient {
           headers,
           body: JSON.stringify({
             messages,
-            model: options.model || 'deepseek-chat',
             stream: true,
             temperature: options.temperature || 0.7,
             max_tokens: options.max_tokens || 2048,
@@ -601,19 +595,6 @@ const PromptEditor: React.FC<{
         {/* Model Configuration */}
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-3">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Model</label>
-              <select
-                value={modelConfig.model}
-                onChange={(e) => onModelConfigChange({ ...modelConfig, model: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-600 px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-              >
-                <option value="deepseek-chat">DeepSeek Chat</option>
-                <option value="gpt-4">GPT-4</option>
-                <option value="claude-3">Claude 3</option>
-                <option value="glm-4-32b">GLM-4-32B</option>
-              </select>
-            </div>
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Temperature: {modelConfig.temperature}
@@ -1380,7 +1361,7 @@ function OptimizationContent() {
         suggestions: hookResult.suggestions || [],
         confidence: hookResult.improvements?.overall_score ? hookResult.improvements.overall_score / 100 : 0,
         processingTime: hookResult.processing_time_ms || 0,
-        model: store.modelConfig.model,
+        model: 'auto',
         cost: 0,
         timestamp: new Date(),
       } as any);
@@ -1688,7 +1669,6 @@ function OptimizationContent() {
       store.setStreamingOutput('');
       await streamOptimize({
         original: store.prompt,
-        model: store.modelConfig.model,
         temperature: store.modelConfig.temperature,
         max_tokens: store.modelConfig.maxTokens,
         session_id: `optimize_${Date.now()}`,
@@ -1697,7 +1677,7 @@ function OptimizationContent() {
     }
   }, [store, streamOptimize, wsClient]);
 
-  // Agent-based deep optimization (RAG + DeepSeek pipeline)
+  // Agent-based deep optimization (RAG pipeline)
   const agentOptimizeMutation = useOptimizeWithAgent();
 
   const runDeepOptimize = useCallback(async () => {
@@ -1709,7 +1689,7 @@ function OptimizationContent() {
       session_id: `agent_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
       original: store.prompt,
       mode: 'fast',
-      context: { model: store.modelConfig.model },
+      context: {},
       budget: { tokens_in: 2000, tokens_out: 800, max_credits: 5 },
     });
 

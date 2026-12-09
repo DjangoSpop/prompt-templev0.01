@@ -217,7 +217,9 @@ export function useOptimizeWithAgent() {
       queryClient.invalidateQueries({ queryKey: billingKeys.entitlements() });
     },
     onError: (error) => {
-      if (error.status === 402) {
+      if ((error as any).stopped) {
+        toast.warning(error.message);   // daily limit reached, or the AI is resting
+      } else if (error.status === 402) {
         handle402(router);
       } else if (error.status === 429) {
         toast.error('Rate limit reached (20 requests/hour). Please try again later.');

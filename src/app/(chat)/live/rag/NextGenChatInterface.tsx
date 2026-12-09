@@ -196,7 +196,6 @@ export function NextGenChatInterface() {
     // Send message - convert old options to new format
     const sendOptions = {
       optimize: options?.type !== 'slash_command',
-      model: 'deepseek-chat',
       temperature: 0.7,
       maxTokens: 2000,
       context: [],

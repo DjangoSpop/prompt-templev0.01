@@ -62,7 +62,6 @@ interface PipelineStage {
 }
 
 interface OrchestrationSettings {
-  model: 'deepseek-chat' | 'deepseek-reasoner';
   temperature: number;
   max_tokens: number;
   top_p: number;
@@ -150,7 +149,6 @@ const DEFAULT_STAGES: PipelineStage[] = [
 ];
 
 const DEFAULT_SETTINGS: OrchestrationSettings = {
-  model: 'deepseek-chat',
   temperature: 0.7,
   max_tokens: 2000,
   top_p: 0.9,
@@ -439,9 +437,6 @@ ${Object.entries(results).map(([key, value]) => `### ${key}\n\`\`\`json\n${JSON.
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-foreground">Input Prompt</h2>
                 <div className="flex items-center space-x-2">
-                  <Badge variant="outline" className="text-xs">
-                    Model: {settings.model}
-                  </Badge>
                   <Badge variant="outline" className="text-xs">
                     Budget: ${settings.budget_limit}
                   </Badge>

@@ -82,8 +82,7 @@ export function WebSocketConnectionTest({ className = '' }: ConnectionTestProps)
   const sendTestMessage = () => {
     if (wsService.isConnected()) {
       wsService.sendMessage('Hello from WebSocket test!', {
-        optimize: false,
-        model: 'deepseek-chat'
+        optimize: false
       });
       setConnectionState(prev => ({ 
         ...prev,

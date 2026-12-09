@@ -383,7 +383,6 @@ export function useNativeStreamingChat(options: UseNativeChatOptions) {
     content: string,
     options: {
       optimize?: boolean;
-      model?: string;
       temperature?: number;
       maxTokens?: number;
       context?: string[];

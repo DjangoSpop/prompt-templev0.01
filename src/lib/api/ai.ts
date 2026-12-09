@@ -1,4 +1,5 @@
 import { BaseApiClient } from './base';
+import { optimizerStopped, throwIfOptimizerStopped } from './optimizer-stopped';
 import { useCreditsStore } from '@/store/credits';
 
 // ============================================================
@@ -73,7 +74,6 @@ export interface OptimizeStreamRequest {
   /** The original prompt text to optimise */
   original: string;
   session_id?: string;
-  model?: string;
   temperature?: number;
   max_tokens?: number;
   /** 'fast' (default) = single-pass; 'deep' = RAG + multi-step */
@@ -135,7 +135,6 @@ export interface OptimizeStreamCallbacks {
 
 export interface DeepSeekStreamRequest {
   messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string }>;
-  model?: string;
   temperature?: number;
   max_tokens?: number;
   session_id?: string;
@@ -439,6 +438,23 @@ export class AIService extends BaseApiClient {
       return;
     }
 
+    // Daily limit reached or AI unavailable: the API answers HTTP 200 JSON, not a stream.
+    if ((response.headers.get('content-type') ?? '').includes('application/json')) {
+      const body = await response.json().catch(() => ({}));
+      const stopped = optimizerStopped(body);
+      if (stopped) {
+        callbacks.onError?.(stopped.message);
+        return;
+      }
+      if ((body as any).optimized) {
+        callbacks.onResult?.(body as OptimizeStreamResult);
+        callbacks.onComplete?.();
+        return;
+      }
+      callbacks.onError?.((body as any).error ?? 'Optimization failed');
+      return;
+    }
+
     // Guard against onComplete being called twice (once from event: complete, once from stream end)
     let completeFired = false;
     const safeComplete = () => {
@@ -559,18 +575,19 @@ export class AIService extends BaseApiClient {
    * Use when the client cannot process SSE (e.g. server components, tests).
    */
   async optimizePrompt(request: OptimizeStreamRequest): Promise<OptimizeStreamResult> {
-    return this.request<OptimizeStreamResult>('/api/v2/ai/optimization/', {
+    const result = await this.request<OptimizeStreamResult>('/api/v2/ai/optimization/', {
       method: 'POST',
       data: {
         original: request.original,
         session_id: request.session_id ?? `optimize_${Date.now()}`,
-        model: request.model ?? 'deepseek-chat',
         temperature: request.temperature ?? 0.7,
         max_tokens: request.max_tokens ?? 2048,
         mode: request.mode ?? 'fast',
         context: request.context,
       },
     });
+    throwIfOptimizerStopped(result);
+    return result;
   }
 
   // ----------------------------------------------------------
@@ -600,7 +617,6 @@ export class AIService extends BaseApiClient {
     const url = `${this.baseUrl}/api/v2/chat/completions/`;
     const body = {
       messages: request.messages,
-      model: request.model ?? 'deepseek-chat',
       stream: true,
       temperature: request.temperature ?? 0.7,
       max_tokens: request.max_tokens ?? 2048,

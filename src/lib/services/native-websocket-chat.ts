@@ -384,7 +384,6 @@ export class NativeWebSocketChatService {
    */
   async sendMessage(content: string, options: {
     optimize?: boolean;
-    model?: string;
     temperature?: number;
     maxTokens?: number;
     context?: string[];
@@ -397,7 +396,6 @@ export class NativeWebSocketChatService {
       messageId: crypto.randomUUID(),
       options: {
         optimize: options.optimize ?? this.config.enableOptimization,
-        model: options.model || 'deepseek-chat',
         temperature: options.temperature || 0.7,
         maxTokens: options.maxTokens || 2000,
         context: options.context || [],

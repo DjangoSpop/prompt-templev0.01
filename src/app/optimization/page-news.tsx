@@ -45,7 +45,6 @@ class ChatSSEClient {
   async sendMessage(
     messages: Array<{ role: string; content: string }>,
     options: {
-      model?: string;
       temperature?: number;
       max_tokens?: number;
       session_id?: string;
@@ -67,7 +66,6 @@ class ChatSSEClient {
         headers,
         body: JSON.stringify({
           messages,
-          model: options.model || 'deepseek-chat',
           stream: true,
           temperature: options.temperature || 0.7,
           max_tokens: options.max_tokens || 2048,
@@ -265,7 +263,6 @@ interface Template {
 }
 
 interface ModelConfig {
-  model: string;
   temperature: number;
   maxTokens: number;
 }
@@ -285,7 +282,6 @@ export default function OptimizePlayground() {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [modelConfig, setModelConfig] = useState<ModelConfig>({
-    model: 'deepseek-chat',
     temperature: 0.7,
     maxTokens: 2048,
   });
@@ -400,7 +396,6 @@ export default function OptimizePlayground() {
       await sseClient.current.sendMessage(
         [{ role: 'user', content: `Optimize this prompt: ${prompt}` }],
         {
-          model: modelConfig.model,
           temperature: modelConfig.temperature,
           max_tokens: modelConfig.maxTokens,
           session_id: `optimize_${Date.now()}`,
@@ -525,15 +520,6 @@ export default function OptimizePlayground() {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
               <Settings className="h-4 w-4 text-slate-500" />
-              <select
-                value={modelConfig.model}
-                onChange={(e) => setModelConfig({ ...modelConfig, model: e.target.value })}
-                className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
-              >
-                <option value="deepseek-chat">DeepSeek Chat</option>
-                <option value="gpt-4">GPT-4</option>
-                <option value="claude-3">Claude 3</option>
-              </select>
             </div>
 
             <div className="flex items-center gap-2">

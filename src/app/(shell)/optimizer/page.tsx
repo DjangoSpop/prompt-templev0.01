@@ -1,11 +1,11 @@
 'use client';
 
-import { useState, useEffect, useMemo, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/providers/AuthProvider';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { usePromptOptimization, useAIModels, useAIUsage } from '@/hooks/api/useAI';
+import { usePromptOptimization, useAIUsage } from '@/hooks/api/useAI';
 import { useEntitlements } from '@/hooks/api/useBilling';
 import { useCreditsStore } from '@/store/credits';
 import { toast } from 'sonner';
@@ -32,12 +32,6 @@ import { OptimizationResult } from '@/hooks/useStreamingChat';
 
 type OptimizerTab = 'optimize' | 'guided';
 
-const FALLBACK_PROVIDERS: { id: string; name: string; models: string[] }[] = [
-  { id: 'deepseek', name: 'DeepSeek', models: ['deepseek-chat', 'deepseek-coder'] },
-  { id: 'openai',   name: 'OpenAI',   models: ['gpt-4', 'gpt-3.5-turbo'] },
-  { id: 'anthropic', name: 'Anthropic', models: ['claude-3-opus', 'claude-instant'] },
-];
-
 function OptimizerPageInner() {
   const { user } = useAuth();
   const searchParams = useSearchParams();
@@ -45,8 +39,6 @@ function OptimizerPageInner() {
     searchParams.get('mode') === 'guided' ? 'guided' : 'optimize'
   );
   const [inputPrompt, setInputPrompt] = useState('');
-  const [selectedProvider, setSelectedProvider] = useState('deepseek');
-  const [selectedModel, setSelectedModel] = useState('deepseek-chat');
   const [optimizationResult, setOptimizationResult] = useState<OptimizationResult | null>(null);
   const [optimizationHistory, setOptimizationHistory] = useState<OptimizationResult[]>([]);
   const [optimizationMode, setOptimizationMode] = useState<'fast' | 'deep'>('fast');
@@ -65,30 +57,11 @@ function OptimizerPageInner() {
 
   // Real API hooks
   const { optimize, isStreaming, output, result, error } = usePromptOptimization();
-  const { data: modelsData } = useAIModels();
   const { data: usageData } = useAIUsage();
   const { data: entitlements } = useEntitlements();
 
   const { creditsAvailable, creditsRemaining, isLowCredits, isDepleted } = useCreditsStore();
   const hasCredits = creditsRemaining === null || creditsAvailable > 0;
-
-  // Group API models by provider; fall back to static list when API is empty
-  const providers = useMemo(() => {
-    if (modelsData && (modelsData as any[]).length > 0) {
-      const grouped: Record<string, string[]> = {};
-      (modelsData as any[]).forEach((m: any) => {
-        const provider = m.provider?.name || m.provider_name || m.provider || 'DeepSeek';
-        if (!grouped[provider]) grouped[provider] = [];
-        grouped[provider].push(m.name || m.model_id || m.id);
-      });
-      return Object.entries(grouped).map(([name, models]) => ({
-        id: name.toLowerCase().replace(/\s+/g, '-'),
-        name,
-        models,
-      }));
-    }
-    return FALLBACK_PROVIDERS;
-  }, [modelsData]);
 
   // Map streaming result → OptimizationResult shape the UI expects
   useEffect(() => {
@@ -139,7 +112,6 @@ function OptimizerPageInner() {
     await optimize({
       original: inputPrompt,
       session_id: `optimize_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-      model: selectedModel,
       mode: optimizationMode,
       context: {
         focus: optimizationSettings.focus,
@@ -221,10 +193,6 @@ function OptimizerPageInner() {
     } catch (error) {
       console.error('Failed to save template:', error);
     }
-  };
-
-  const getProviderModels = (providerId: string) => {
-    return providers.find(p => p.id === providerId)?.models || [];
   };
 
   return (
@@ -393,50 +361,10 @@ function OptimizerPageInner() {
                 ))}
               </div>
 
-              {/* Model Selection */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                    AI Provider
-                  </label>
-                 <label htmlFor="provider-select" className="sr-only">AI Provider</label>
-<select
-  id="provider-select"
-  aria-label="AI Provider"
-  value={selectedProvider}
-  onChange={(e) => {
-    setSelectedProvider(e.target.value);
-    setSelectedModel(getProviderModels(e.target.value)[0] || '');
-  }}
-  className="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600"
->
-                    {providers.map(provider => (
-                      <option key={provider.id} value={provider.id}>
-                        {provider.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-  <div className="space-y-2">
-    <label htmlFor="model-select" className="text-sm font-medium text-gray-700 dark:text-gray-300">
-      Model
-    </label>
-    <select
-      id="model-select"
-      aria-label="Model"
-      value={selectedModel}
-      onChange={(e) => setSelectedModel(e.target.value)}
-      className="w-full p-3 border border-gray-300 rounded-lg dark:bg-gray-800 dark:border-gray-600"
-    >
-      {getProviderModels(selectedProvider).map((model: string) => (
-        <option key={model} value={model}>
-          {model}
-        </option>
-      ))}
-    </select>
-  </div>
-              </div>
+              {/* The server picks the model */}
+              <p className="text-sm text-gray-500 dark:text-gray-400" data-testid="optimizer-model-note">
+                Prompt Temple picks the best available AI model for each run.
+              </p>
 
               {/* Advanced Settings */}
               <AnimatePresence>

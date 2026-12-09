@@ -102,7 +102,7 @@ export function countTokensEstimate(text: string): number {
 }
 
 export function estimateCost(inputTokens: number, outputTokens: number): string {
-  // Rough estimate for deepseek-chat pricing (as of 2024)
+  // Rough estimate of low-cost model pricing
   // Input: ~$0.14 per 1M tokens
   // Output: ~$0.28 per 1M tokens
   const inputCost = (inputTokens / 1000000) * 0.14;
