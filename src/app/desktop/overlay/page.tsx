@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { sseClient } from '@/lib/tryme/sseClient';
+import { sseClient, formatRetryAfter } from '@/lib/tryme/sseClient';
 import { getGuestSessionId } from '@/lib/tryme/session';
 
 type Status = 'idle' | 'streaming' | 'done' | 'error';
@@ -71,15 +71,20 @@ export default function OverlayPage() {
         {
           prompt,
           guest_session_id: getGuestSessionId(),
-          model: 'deepseek-chat',
-          temperature: 0.7,
-          max_tokens: 1024,
         },
         {
           onToken: ({ token }) => setStreamBuffer((prev) => prev + token),
           onResult: ({ after }) => {
             setFinalResult(after);
             setStatus('done');
+          },
+          onStopped: (state) => {
+            setErrorMsg(
+              state.status === 'capped'
+                ? `Daily free limit reached. Come back ${formatRetryAfter(state.retry_after_seconds)}, or sign in at prompt-temple.com.`
+                : 'AI is resting. Browse ready-made prompts at prompt-temple.com/prompts.'
+            );
+            setStatus('error');
           },
           onError: ({ message }) => {
             setErrorMsg(message || 'Optimization failed');

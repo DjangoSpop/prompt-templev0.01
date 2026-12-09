@@ -10,7 +10,7 @@ import { EgyptianLoadingLight } from './EgyptianLoadingLight';
 import { AIInsightCard } from './AIInsightCard';
 import { AISuggestionCard } from './AISuggestionCard';
 import { EnhanceResultActions } from './EnhanceResultActions';
-import { sseClient } from '@/lib/tryme/sseClient';
+import { sseClient, formatRetryAfter, type StoppedState } from '@/lib/tryme/sseClient';
 import { renderSafeMarkdown } from '@/lib/tryme/sanitize';
 import { getGuestSessionId } from '@/lib/tryme/session';
 import { ragInsights } from '@/lib/tryme/insights';
@@ -27,6 +27,7 @@ interface OptimizationResult {
   after: string;
   insights: Array<{ text: string; confidence: number }>;
   suggestions: string[];
+  scores?: { before: number; after: number };
 }
 
 interface ChatInterfaceProps {
@@ -45,6 +46,7 @@ export function ChatInterface({ onClose }: ChatInterfaceProps) {
   const [copiedStates, setCopiedStates] = useState<Record<string, boolean>>({});
   const [showBeforeAfter, setShowBeforeAfter] = useState(false);
   const [latency, setLatency] = useState<number | undefined>();
+  const [stopped, setStopped] = useState<StoppedState | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const startTimeRef = useRef<number>();
@@ -76,6 +78,7 @@ export function ChatInterface({ onClose }: ChatInterfaceProps) {
     setIsThinking(true);
     setStreamBuffer('');
     setOptimizationResult(null);
+    setStopped(null);
     startTimeRef.current = performance.now();
 
     const context = {
@@ -90,9 +93,6 @@ export function ChatInterface({ onClose }: ChatInterfaceProps) {
         {
           prompt: promptToOptimize,
           guest_session_id: getGuestSessionId(),
-          model: 'deepseek-chat',
-          temperature: 0.7,
-          max_tokens: 512,
         },
         {
           onStart: () => {
@@ -117,23 +117,20 @@ export function ChatInterface({ onClose }: ChatInterfaceProps) {
               suggestions: items,
             });
           },
-          onResult: ({ after }) => {
-            setOptimizationResult(prev => prev ? { ...prev, after } : {
+          onResult: ({ after, scores }) => {
+            addMessage('assistant', after);
+            setOptimizationResult(prev => prev ? { ...prev, after, scores } : {
               before: promptToOptimize,
               after,
               insights: [],
               suggestions: [],
+              scores,
             });
           },
           onComplete: () => {
             setIsThinking(false);
             if (startTimeRef.current) {
               setLatency(performance.now() - startTimeRef.current);
-            }
-
-            // Add to messages
-            if (streamBuffer) {
-              addMessage('assistant', streamBuffer);
             }
 
             // Update tracking
@@ -150,9 +147,14 @@ export function ChatInterface({ onClose }: ChatInterfaceProps) {
 
             setStreamBuffer('');
           },
+          onStopped: (state) => {
+            setIsThinking(false);
+            setStreamBuffer('');
+            setStopped(state);
+          },
           onError: ({ message }) => {
             setIsThinking(false);
-            addMessage('assistant', `Sorry, there was an error: ${message}`);
+            addMessage('assistant', message);
             setStreamBuffer('');
           },
         }
@@ -264,6 +266,36 @@ export function ChatInterface({ onClose }: ChatInterfaceProps) {
           </motion.div>
         )}
 
+        {/* Daily limit reached, or the AI is unavailable */}
+        {stopped && !isThinking && (
+          <div
+            role="status"
+            data-testid={`tryme-${stopped.status}`}
+            className="rounded-xl border border-amber-500/20 bg-white/5 p-4 text-sm text-stone-200"
+          >
+            <p className="font-semibold text-amber-200">
+              {stopped.status === 'capped' ? 'Daily free limit reached' : 'AI is resting'}
+            </p>
+            <p className="mt-1 text-stone-300">
+              {stopped.status === 'capped'
+                ? `You have used your free runs for today. Come back ${formatRetryAfter(stopped.retry_after_seconds)}, or keep going with a free account or the prompt library.`
+                : 'The optimizer cannot run right now. Here are ready-made prompts from the library.'}
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {stopped.fallback_links.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    className="inline-block rounded-lg border border-amber-500/30 px-3 py-1.5 text-amber-200 hover:bg-amber-500/10"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {/* Optimization Result Cards */}
         <AnimatePresence>
           {optimizationResult && !isThinking && (
@@ -273,6 +305,12 @@ export function ChatInterface({ onClose }: ChatInterfaceProps) {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-4"
             >
+              {optimizationResult.scores && (
+                <p data-testid="tryme-scores" className="text-sm text-amber-200">
+                  Prompt score: {optimizationResult.scores.before} → {optimizationResult.scores.after}
+                </p>
+              )}
+
               {/* Insights */}
               {optimizationResult.insights.length > 0 && (
                 <AIInsightCard items={optimizationResult.insights} />
